@@ -68,7 +68,7 @@ func ReadGPX(filename string, valid bool) error {
 			continue
 		}
 
-		trkptTime := GetTimeFromTrkpt(trkpt)
+		trkptTime := GetTimeFromTrkpt(trkpt, true)
 		if trkptTime.IsZero() {
 			continue
 		}
@@ -115,7 +115,7 @@ func ReadGPX(filename string, valid bool) error {
 			// Print first and last time stamp
 			first := gpx.Trk.Trkseg.Trkpt[0]
 			last := gpx.Trk.Trkseg.Trkpt[len(gpx.Trk.Trkseg.Trkpt)-1]
-			fmt.Printf("First: %v Last: %v\n", GetTimeFromTrkpt(first), GetTimeFromTrkpt(last))
+			fmt.Printf("First: %v Last: %v\n", GetTimeFromTrkpt(first, false), GetTimeFromTrkpt(last, false))
 		}
 
 		DataGPX[filename] = gpx
@@ -176,7 +176,7 @@ func degrees2radians(degrees float64) float64 {
 	return degrees * math.Pi / 180
 }
 
-func GetTimeFromTrkpt(trkpt Trkpt) time.Time {
+func GetTimeFromTrkpt(trkpt Trkpt, fix bool) time.Time {
 	if len(trkpt.Time) == 0 {
 		return time.Time{}
 	}
@@ -186,7 +186,7 @@ func GetTimeFromTrkpt(trkpt Trkpt) time.Time {
 		return time.Time{}
 	}
 
-	return UpdateGPSDateTime(t, trkpt.Lat, trkpt.Lon)
+	return UpdateGPSDateTime(t, trkpt.Lat, trkpt.Lon, fix)
 }
 
 func ReadTracks(track string, valid bool) {

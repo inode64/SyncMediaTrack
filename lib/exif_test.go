@@ -24,7 +24,7 @@ func TestUpdateGPSDateTime(t *testing.T) {
 			Lat: 39.9660521,
 			Lon: -1.0931599,
 		}
-		result := UpdateGPSDateTime(gTime, gps.Lat, gps.Lon)
+		result := UpdateGPSDateTime(gTime, gps.Lat, gps.Lon, false)
 
 		if !gTime.Equal(result) {
 			t.Errorf("Expected %v, got %v", gTime, result)
@@ -36,7 +36,7 @@ func TestUpdateGPSDateTime(t *testing.T) {
 
 		gTime, _ = time.Parse("2006:01:02 15:04:05Z", "2024:08:28 07:46:21Z")
 
-		result = UpdateGPSDateTime(gTime, gps.Lat, gps.Lon)
+		result = UpdateGPSDateTime(gTime, gps.Lat, gps.Lon, false)
 
 		if !gTime.Equal(result) {
 			t.Errorf("Expected %v, got %v", gTime, result)
@@ -44,6 +44,18 @@ func TestUpdateGPSDateTime(t *testing.T) {
 
 		if !result.IsDST() {
 			t.Errorf("Time not in DST")
+		}
+
+		// Check time without timezone
+		gTime, _ = time.Parse("2006:01:02 15:04:05Z", "2024:08:28 07:46:21Z")
+
+		result = UpdateGPSDateTime(gTime, gps.Lat, gps.Lon, true)
+
+		// add 2 hours to gTime
+		gTime = gTime.Add(2 * time.Hour)
+
+		if !gTime.Equal(result) {
+			t.Errorf("Expected %v, got %v", gTime, result)
 		}
 	})
 }

@@ -71,7 +71,7 @@ func GetMediaDate(filename string, gps *Trkpt) (time.Time, time.Time, time.Time,
 		t, err := metas[0].GetString("GPSDateTime")
 		if err == nil {
 			gtime, _ = time.Parse("2006:01:02 15:04:05Z", t)
-			gtime = UpdateGPSDateTime(gtime, gps.Lat, gps.Lon)
+			gtime = UpdateGPSDateTime(gtime, gps.Lat, gps.Lon, true)
 		}
 	}
 
@@ -104,15 +104,15 @@ func GetClosesGPS(imageTime time.Time, closestPoint *Trkpt) bool {
 		closestDuration = 0
 		oldtrkptTime = time.Time{}
 
-		first := GetTimeFromTrkpt(gpx.Trk.Trkseg.Trkpt[0]).Add(-MaxTime * time.Second)
-		last := GetTimeFromTrkpt(gpx.Trk.Trkseg.Trkpt[len(gpx.Trk.Trkseg.Trkpt)-1]).Add(MaxTime * time.Second)
+		first := GetTimeFromTrkpt(gpx.Trk.Trkseg.Trkpt[0], true).Add(-MaxTime * time.Second)
+		last := GetTimeFromTrkpt(gpx.Trk.Trkseg.Trkpt[len(gpx.Trk.Trkseg.Trkpt)-1], true).Add(MaxTime * time.Second)
 
 		if !isBetween(imageTime, first, last) {
 			continue
 		}
 
 		for _, trkpt := range gpx.Trk.Trkseg.Trkpt {
-			trkptTime := GetTimeFromTrkpt(trkpt)
+			trkptTime := GetTimeFromTrkpt(trkpt, true)
 			if trkptTime.IsZero() {
 				continue
 			}
@@ -247,7 +247,7 @@ func getTimeFromMP4(videoPath string) time.Time {
 		for _, telem := range telems {
 			if telem.Latitude != 0 && telem.Longitude != 0 {
 				t := time.UnixMicro(telem.TS)
-				return UpdateGPSDateTime(t, telem.Latitude, telem.Longitude)
+				return UpdateGPSDateTime(t, telem.Latitude, telem.Longitude, true)
 			}
 		}
 		*lastEvent = *event
@@ -256,10 +256,7 @@ func getTimeFromMP4(videoPath string) time.Time {
 	return time.Time{}
 }
 
-func UpdateGPSDateTime(gpsDateTime time.Time, lat float64, lon float64) time.Time {
-	if lat == 0 && lon == 0 {
-		return gpsDateTime
-	}
+func UpdateGPSDateTime(gpsDateTime time.Time, lat float64, lon float64, fix bool) time.Time {
 
 	zone := finder.GetTimezoneName(lon, lat)
 
@@ -272,5 +269,21 @@ func UpdateGPSDateTime(gpsDateTime time.Time, lat float64, lon float64) time.Tim
 		return gpsDateTime
 	}
 
+	if fix {
+		// check if the timezone is in dst and update the time with the correct offset
+		_, offset := gpsDateTime.In(loc).Zone()
+
+		// Update gpsDateTime with offset
+		return gpsDateTime.Add(time.Duration(offset) * time.Second)
+	}
+
 	return gpsDateTime.In(loc)
+}
+
+// isDST returns true if the time is in daylight saving time
+func isDST(t time.Time) bool {
+	_, offset := t.Zone()
+	_, standardOffset := time.Date(0, 1, 1, 0, 0, 0, 0, t.Location()).Zone()
+
+	return offset != standardOffset
 }
