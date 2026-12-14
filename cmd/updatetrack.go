@@ -41,7 +41,7 @@ func updateTrackExecute() {
 		fmt.Printf("[%v] -> ", basename)
 
 		trkpt := GetPosFromGPX(gpx)
-		trkptTime := syncmediatrack.GetTimeFromTrkpt(trkpt)
+		trkptTime := syncmediatrack.GetTimeFromTrkpt(trkpt, true)
 		if trkptTime.IsZero() {
 			syncmediatrack.Warning("No time found in GPX file")
 			continue
